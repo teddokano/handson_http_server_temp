@@ -22,8 +22,9 @@ docs/html_format_sample/sample.html の書き方に合わせる:
 --preview を付けると，画像を <img> で表示する確認用のHTMLも作る（ブラウザで見た目を確かめる用）．
 
 ブログの本文は100,000文字までなので，2つの記事に分ける:
-  - 本編   … 0〜6章と付録A（docs/blog/article_blog_main.html）
-  - 付録編 … 付録B〜G（docs/blog/article_blog_appendix.html）
+  - 本編   … 0〜6章と付録A（出力先は docs/blog/article_blog_main.html）
+  - 付録編 … 付録B〜G（出力先は docs/blog/article_blog_appendix.html）
+公開した版は docs/blog/article_blog_main3.html と article_blog_appendix3.html（このスクリプトの出力ではない）．
 記事の元のファイルは1つのまま（会場ではこのMarkdownをVS Codeで読む）．
 もう一方の記事へのリンクは，その記事のURLが決まるまで「【本編のURL】」「【付録編のURL】」という目印になる．
 URLが決まったら --main-url と --appendix-url で指定して作り直す．
