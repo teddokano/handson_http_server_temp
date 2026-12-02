@@ -5,6 +5,10 @@
 .DESCRIPTION
   次の作業を順に行います．済んでいる作業は飛ばすので，何度実行しても大丈夫です．
 
+    0. スクリプトを最新にする．このリポジトリを git clone したセットアップ用のフォルダ
+       （例: ~\venue_setup）から実行していれば，git pull で GitHub の最新版にする．
+       新しい版を取り込んだときは，そこで止まるので，もう一度実行する（新しい版で動かすため）．
+       受講者の作業用フォルダ（~\handson）には何もしない．5章のリポジトリは，記事どおり受講者が当日 git clone する
     1. このフォルダのスクリプトの「インターネットから取得した」印を外す（Unblock-File）
     2. 実行ポリシーを RemoteSigned にする（CurrentUser）
     3. zinit をプロファイルに登録する（install_zinit.ps1）
@@ -16,7 +20,9 @@
     6. Microsoft Defender の除外設定（管理者権限が必要なので，確認画面が出ます）
        対象: ~\zephyrproject，~\handson，Zephyr SDK，ccache のキャッシュフォルダ
        他社製のウイルス対策ソフトが入っている場合は警告を出します（そのソフト側での設定が必要）
-    7. 5章のリポジトリを ~\handson_seed にクローンする（-CloneSeed を付けたときだけ）
+    7. 5章のリポジトリを ~\handson_seed にクローンする（-CloneSeed を付けたときだけ．
+       会場でインターネットが使えなくなったときの予備．~\handson_seed があると，reset_handson.ps1 が
+       毎回 ~\handson にコピーするので，受講者の git clone は「already exists」になる）
     8. ccache のキャッシュを作る（prewarm_ccache.ps1．数分〜十数分かかります）
     9. 会場PCの状態を確認する（venue_check.ps1）
 
@@ -27,7 +33,8 @@
   （管理者で実行すると，プロファイルや ccache の設定先が受講者の環境とずれることがあります）．
 
 .PARAMETER CloneSeed
-  5章のリポジトリを事前クローンする運用の場合に指定する（~\handson_seed に git clone）．
+  5章のリポジトリを事前クローンする場合に指定する（~\handson_seed に git clone）．
+  会場でインターネットが使えなくなったときの予備．通常は使わない（受講者が当日 git clone する）．
 
 .PARAMETER SkipDefender
   Defender の除外設定を行わない．
@@ -36,6 +43,8 @@
   ccache のキャッシュ作成を行わない（時間がないときなど．あとで prewarm_ccache.ps1 を単独で実行できます）．
 
 .EXAMPLE
+  git clone https://github.com/teddokano/handson_http_server_temp $HOME\venue_setup
+  cd $HOME\venue_setup\handson_tools\handson_tools
   powershell -ExecutionPolicy Bypass -File .\setup_venue.ps1
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File .\setup_venue.ps1 -CloneSeed
@@ -87,6 +96,30 @@ if ($isAdmin) {
     Write-Host '「管理者として実行」した PowerShell で動いています．普通に起動した PowerShell から実行し直すことをおすすめします．' -ForegroundColor Yellow
     $ans = Read-Host 'このまま続けますか？ (y/N)'
     if ($ans -notmatch '^[yY]') { exit 1 }
+}
+
+# ---------------------------------------------------------------- 0. スクリプトを最新にする
+Write-Step '0. スクリプトを最新にする（セットアップ用のフォルダ）'
+$repoRoot = Split-Path (Split-Path $here -Parent) -Parent
+if (-not (Test-Path (Join-Path $repoRoot '.git'))) {
+    Add-Summary '注意' 'スクリプトの更新' "git clone したフォルダではないので，最新にできません: $repoRoot （~\venue_setup に git clone して，そこから実行するのがおすすめ）"
+} elseif (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+    Add-Summary '注意' 'スクリプトの更新' 'git が見つからないので，最新にできません'
+} else {
+    $before = & git -C $repoRoot rev-parse --short HEAD 2>$null
+    & git -C $repoRoot pull --ff-only -q 2>&1 | Out-Host
+    $pullCode = $LASTEXITCODE
+    $after = & git -C $repoRoot rev-parse --short HEAD 2>$null
+    if ($pullCode -ne 0) {
+        Add-Summary 'NG' 'スクリプトの更新' "git pull に失敗しました（ネットワーク，またはフォルダ内のファイルを手で変更している）．今の版（$before）のまま続けます: $repoRoot"
+    } elseif ($before -ne $after) {
+        Write-Host ''
+        Write-Host "スクリプトを最新版に更新しました（$before → $after）．" -ForegroundColor Yellow
+        Write-Host '新しい版で動かすため，ここで止めます．もう一度 setup_venue.ps1 を実行してください．' -ForegroundColor Yellow
+        exit 3
+    } else {
+        Add-Summary 'OK' 'スクリプトの更新' "最新です（$after）: $repoRoot"
+    }
 }
 
 # ---------------------------------------------------------------- 1. Unblock
@@ -272,11 +305,15 @@ Write-Step '7. 5章のリポジトリ（事前クローン）'
 $seed = Join-Path $HOME 'handson_seed'
 $seedRepo = Join-Path $seed 'handson_http_server_temp'
 if (-not $CloneSeed) {
-    if (Test-Path $seedRepo) { Add-Summary 'OK' '事前クローン' "既にあります: $seedRepo" }
-    else { Add-Summary 'スキップ' '事前クローン' '受講者が当日 git clone する運用（事前クローンする場合は -CloneSeed を付けて再実行）' }
+    if (Test-Path $seed) { Add-Summary '注意' '事前クローン' "$seed があります．reset_handson.ps1 がこれを ~\handson にコピーするので，受講者の git clone が「already exists」になります．受講者が当日 git clone する運用なら，$seed を削除してください" }
+    else { Add-Summary 'OK' '事前クローン' 'なし（記事どおり，受講者が当日 git clone する）' }
 } elseif (Test-Path $seedRepo) {
-    & git -C $seedRepo pull -q 2>&1 | Out-Host
-    Add-Summary 'OK' '事前クローン' "既にあるので最新に更新しました: $seedRepo"
+    & git -C $seedRepo pull --ff-only -q 2>&1 | Out-Host
+    if ($LASTEXITCODE -eq 0) {
+        $seedHead = & git -C $seedRepo rev-parse --short HEAD 2>$null
+        Add-Summary 'OK' '事前クローン' "最新に更新しました（$seedHead）: $seedRepo"
+    }
+    else { Add-Summary 'NG' '事前クローン' "git pull に失敗しました: $seedRepo" }
 } else {
     New-Item -ItemType Directory -Force $seed | Out-Null
     & git -C $seed clone -q $RepoUrl 2>&1 | Out-Host

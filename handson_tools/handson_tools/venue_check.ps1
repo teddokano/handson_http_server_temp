@@ -217,9 +217,9 @@ if (-not (Test-Path $handson)) {
 }
 
 if (Test-Path $Seed) {
-    Add-Result '情報' '事前クローン（seed）' ("{0}: {1}" -f $Seed, ((Get-ChildItem $Seed | ForEach-Object { $_.Name }) -join ', '))
+    Add-Result '注意' '事前クローン（seed）' ("{0}: {1} （reset_handson.ps1 が ~\handson にコピーするので，受講者の git clone が「already exists」になります．受講者が当日 git clone する運用なら削除）" -f $Seed, ((Get-ChildItem $Seed | ForEach-Object { $_.Name }) -join ', '))
 } else {
-    Add-Result '情報' '事前クローン（seed）' "なし（5章で受講者が git clone します．会場のインターネット接続が必要）"
+    Add-Result 'OK' '事前クローン（seed）' "なし（5章で受講者が git clone します．会場のインターネット接続が必要）"
 }
 
 # ---------------------------------------------------------------- インターネット

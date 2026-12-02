@@ -12,5 +12,6 @@
 | `handson_tools/reset_handson.ps1` | 回と回の間に作業用フォルダを初期状態に戻す |
 
 `.ps1`ファイルはWindows PowerShell 5.1向けに，BOM付きUTF-8・CRLFで保存しています．
-会場PCにコピーしたら，最初に `Get-ChildItem *.ps1 | Unblock-File` を実行してください．
+会場PCでは，このリポジトリをセットアップ用のフォルダ（`~\venue_setup`）に`git clone`して，`handson_tools\handson_tools`から実行します．`setup_venue.ps1`は最初に`git pull`でスクリプトを最新にします．受講者の作業用フォルダ（`~\handson`）には何もしません．
+zipやUSBメモリでコピーした場合は，最初に `Get-ChildItem *.ps1 | Unblock-File` を実行してください．
 `install_zinit.ps1`以外はスタッフ用です．5章で受講者が clone するリポジトリに含まれていますが，受講者は使いません（公開したまま置いておく方針）．

@@ -12,15 +12,25 @@
 | `prewarm_ccache.ps1` | 記事と同じフォルダ・同じ設定で全サンプルを一度ビルドし，ccacheのキャッシュを作る．終わったら作業用フォルダを片付ける | 準備の最後に各PCで1回（Zephyrや記事の手順を変えたら再実行） |
 | `reset_handson.ps1` | 受講者の作業用フォルダ（`~\handson`）を消して初期状態に戻す（ccacheのキャッシュは消さない） | 回と回の間，終了後 |
 
-スクリプトは，会場PCのスタッフ用フォルダ（例: `C:\handson_tools`）に置いて，次のように実行します．`install_zinit.ps1`以外は受講者が使うものではありません．受講者が`git clone`する5章のリポジトリには入れず，プロファイルにも登録しないでください（特に`reset_handson.ps1`は作業用フォルダを削除します）．
+スクリプトは，このリポジトリを会場PCの**セットアップ用のフォルダ**（`~\venue_setup`）に`git clone`して，そこから実行します．最初の1回だけ，次のようにcloneします．
 
 ```powershell
-cd C:\handson_tools
-Get-ChildItem *.ps1 | Unblock-File
+git clone https://github.com/teddokano/handson_http_server_temp $HOME\venue_setup
+```
+
+以降は，次のフォルダでスクリプトを実行します．`setup_venue.ps1`は，最初に`git pull`でこのフォルダを最新にします（新しい版を取り込んだときは，そこで止まるので，もう一度実行します）．
+
+```powershell
+cd $HOME\venue_setup\handson_tools\handson_tools
 powershell -ExecutionPolicy Bypass -File .\venue_check.ps1
 ```
 
-`Unblock-File`は，ダウンロードやUSBメモリ経由でコピーしたスクリプトに付く「インターネットから取得した」印を外すためのものです．これを外さないと，実行ポリシーが`RemoteSigned`のPCでは「デジタル署名されていません」というエラーで実行できません（`-ExecutionPolicy Bypass`で起動する場合は不要ですが，念のため）．zipでダウンロードした場合は，展開する**前に**zipを右クリック→「プロパティ」→「全般」タブの「許可する」にチェックを入れておくと，展開したファイルに印が付きません．
+- セットアップ用のフォルダは，スタッフのスクリプトを動かすためだけのものです．**受講者の作業用フォルダ（`~\handson`）には何もしません**．5章のリポジトリは，記事どおり受講者が当日`~\handson`に`git clone`します
+- フォルダ名は，受講者が使う`~\handson`や`~\zephyrproject`と紛らわしくならないよう，わざと別の名前にしています
+- `install_zinit.ps1`以外は，受講者が使うものではありません．プロファイルにも登録しないでください（特に`reset_handson.ps1`は作業用フォルダを削除します）
+- セットアップ用のフォルダの中のファイルは，手で書き換えないでください（`git pull`で最新にできなくなります）
+
+`git clone`したファイルには「インターネットから取得した」印は付きませんが，zipでダウンロードしたりUSBメモリでコピーしたりした場合は，`Get-ChildItem *.ps1 | Unblock-File`で印を外してください（`setup_venue.ps1`も最初に外します）．`Unblock-File`は，ダウンロードやUSBメモリ経由でコピーしたスクリプトに付く「インターネットから取得した」印を外すためのものです．これを外さないと，実行ポリシーが`RemoteSigned`のPCでは「デジタル署名されていません」というエラーで実行できません（`-ExecutionPolicy Bypass`で起動する場合は不要ですが，念のため）．zipでダウンロードした場合は，展開する**前に**zipを右クリック→「プロパティ」→「全般」タブの「許可する」にチェックを入れておくと，展開したファイルに印が付きません．
 
 `venue_check.ps1`は，結果を`[OK]`／`[NG]`／`[注意]`／`[情報]`で表示し，最後にNGと注意の件数をまとめます．
 
@@ -33,11 +43,12 @@ powershell -ExecutionPolicy Bypass -File .\venue_check.ps1
 Zephyr開発環境・LinkServer・VSCode・Git・Tera Termをインストールしたら，**普通に起動したPowerShell**（「管理者として実行」ではなく）で次を実行します．下の「ソフトウェア」「設定」「動作確認」のうち，自動でできるものを一度に行います．済んでいる作業は飛ばすので，途中で失敗したら原因を直して再実行してください．
 
 ```powershell
-cd C:\handson_tools
+cd $HOME\venue_setup\handson_tools\handson_tools
 powershell -ExecutionPolicy Bypass -File .\setup_venue.ps1
 ```
 
-- 5章のリポジトリを事前クローンする運用なら，`-CloneSeed`を付けます
+- 最初に「0. スクリプトを最新にする」で`git pull`します．「スクリプトを最新版に更新しました」と出て止まったら，同じコマンドをもう一度実行します
+- `-CloneSeed`は，会場でインターネットが使えなくなったときの予備です．通常は付けません（受講者が当日`git clone`する）
 - Defenderの除外設定のところで，管理者の確認画面が出ます．「はい」を押してください
 - キャッシュの作成に，数分〜十数分かかります
 - 以前のセットアップでコピーしたTera Termの設定ファイル（`%APPDATA%\teraterm5\TERATERM.INI`）があれば消すので，実行前にTera Termを閉じておきます
@@ -100,17 +111,13 @@ powershell -ExecutionPolicy Bypass -File .\setup_venue.ps1
 - [ ] VS Codeの設定（`Ctrl`+`,`）で「Workbench › Editor: Enable Preview」をオフにした（ファイルを仮のタブで開かない．`settings.json`では`"workbench.editor.enablePreview": false`）
 - [ ] `~\zephyrproject`や`~\handson`がOneDriveの同期対象になっていない（デスクトップや「ドキュメント」がOneDriveにバックアップされている設定に注意．同期対象だとビルドが極端に遅くなる）
 
-### 5章のリポジトリ（どちらかに決める）
+### 5章のリポジトリ
 
-- [ ] **A. 事前にクローンしておく**（会場でインターネットが使えない，または不安定な場合）
-  ```powershell
-  New-Item -ItemType Directory -Force ~\handson_seed | Out-Null
-  cd ~\handson_seed
-  git clone https://github.com/teddokano/handson_http_server_temp
-  ```
-  `reset_handson.ps1`が，`~\handson_seed`の中身を毎回`~\handson`にコピーします．記事の5.2節は「`cd ~\handson\handson_http_server_temp`から」に書き換える．
-- [ ] **B. 受講者が当日クローンする**（会場でインターネットが使える場合）
-  `venue_check.ps1`の「インターネット接続」が`github.com に接続できます`になることを確認する．
+**受講者が当日，記事どおりに`~\handson`へ`git clone`する**（会場ではインターネットが使える）．事前クローンはしない．
+
+- [ ] `venue_check.ps1`の「インターネット接続」が`github.com に接続できます`になる
+- [ ] `venue_check.ps1`の「事前クローン（seed）」が`なし`になる（`~\handson_seed`が残っていると，`reset_handson.ps1`がそれを`~\handson`にコピーするので，受講者の`git clone`が「already exists」になる．残っていたら削除する）
+- 予備: 当日に会場のインターネットが使えなくなったときだけ，`setup_venue.ps1 -CloneSeed`で`~\handson_seed`に事前クローンする．このときは，受講者に「5.2節の`git clone`は飛ばして`cd ~\handson\handson_http_server_temp`から」と案内する．終わったら`~\handson_seed`を削除する
 
 ### 動作確認
 
@@ -174,7 +181,7 @@ powershell -ExecutionPolicy Bypass -File .\setup_venue.ps1
 - [ ] 記事のプレビューを先頭までスクロールしておいた
 - [ ] `reset_handson.ps1`を実行した
   ```powershell
-  powershell -ExecutionPolicy Bypass -File C:\handson_tools\reset_handson.ps1 -ClearHistory
+  powershell -ExecutionPolicy Bypass -File $HOME\venue_setup\handson_tools\handson_tools\reset_handson.ps1 -ClearHistory
   ```
   - 「削除できませんでした」と出たら，そのフォルダを開いているウィンドウを閉じてから再実行する
 - [ ] ブラウザの`192.168.1.100`の閲覧履歴を消した（前の受講者の履歴から`https://`で開いてしまうのを防ぐ）
