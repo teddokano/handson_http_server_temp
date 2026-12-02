@@ -10,6 +10,9 @@
     3. zinit をプロファイルに登録する（install_zinit.ps1）
     4. LinkServer に PATH を通す（C:\NXP\LinkServer_* のうち新しいもの）
     5. ccache をインストールする（winget）
+    5b. 以前のセットアップでコピーした Tera Term の設定ファイル（%APPDATA%\teraterm5\TERATERM.INI）があれば消す
+        （設定ファイルは配らないことにしたため．Tera Term は初期設定のまま使う．
+          Tera Term のインストール先にある TERATERM.INI は Tera Term 本体の一部なので消さない）
     6. Microsoft Defender の除外設定（管理者権限が必要なので，確認画面が出ます）
        対象: ~\zephyrproject，~\handson，Zephyr SDK，ccache のキャッシュフォルダ
        他社製のウイルス対策ソフトが入っている場合は警告を出します（そのソフト側での設定が必要）
@@ -154,6 +157,22 @@ if (Get-Command ccache -ErrorAction SilentlyContinue) {
         Add-Summary 'OK' 'ccache' "インストールしました: $((Get-Command ccache).Source)"
     } else {
         Add-Summary 'NG' 'ccache' 'インストール後も見つかりません．PowerShell を開き直してから，このスクリプトを再実行してください'
+    }
+}
+
+# ---------------------------------------------------------------- 5b. Tera Term の設定ファイル
+Write-Step '5b. Tera Term の設定ファイル（以前コピーしたもの）を消す'
+$ttUserIni = Join-Path $env:APPDATA 'teraterm5\TERATERM.INI'
+if (-not (Test-Path $ttUserIni)) {
+    Add-Summary 'OK' 'Tera Term の設定ファイル' "ありません（初期設定のまま）: $ttUserIni"
+} elseif (Get-Process ttermpro -ErrorAction SilentlyContinue) {
+    Add-Summary 'NG' 'Tera Term の設定ファイル' "Tera Term が起動しています．閉じてから再実行してください（起動中に消しても，終了時に書き戻されることがあります）: $ttUserIni"
+} else {
+    try {
+        Remove-Item -Force $ttUserIni -ErrorAction Stop
+        Add-Summary 'OK' 'Tera Term の設定ファイル' "消しました（Tera Term は初期設定で起動します）: $ttUserIni"
+    } catch {
+        Add-Summary 'NG' 'Tera Term の設定ファイル' "消せませんでした: $ttUserIni （$($_.Exception.Message)）"
     }
 }
 

@@ -40,6 +40,7 @@ powershell -ExecutionPolicy Bypass -File .\setup_venue.ps1
 - 5章のリポジトリを事前クローンする運用なら，`-CloneSeed`を付けます
 - Defenderの除外設定のところで，管理者の確認画面が出ます．「はい」を押してください
 - キャッシュの作成に，数分〜十数分かかります
+- 以前のセットアップでコピーしたTera Termの設定ファイル（`%APPDATA%\teraterm5\TERATERM.INI`）があれば消すので，実行前にTera Termを閉じておきます
 - 最後に「まとめ」と「手作業で行ってください」の一覧が出ます．手作業の項目（固定IP，電源モードなど）は，下のチェック項目に沿って行います
 
 以下は，`setup_venue.ps1`が行う内容も含めた，個別のチェック項目です．
@@ -78,7 +79,7 @@ powershell -ExecutionPolicy Bypass -File .\setup_venue.ps1
   ```
   新しいPowerShellを開いて`zinit`と打ち，`west --version`と`west topdir`が表示されることを確認する．VSCodeのターミナルでも同じく使えることを確認する．
 - [ ] Tera Termを起動し，MCU-LinkのCOMポートに`115200`で接続できること，`°C`が文字化けしないことを確認した
-  - Tera Termの設定ファイル（`TERATERM.INI`）は配らない．会場PCで読まれなかったため，`setup_venue.ps1`のコピーをやめた
+  - Tera Termの設定ファイル（`TERATERM.INI`）は配らない．会場PCで読まれなかったため，`setup_venue.ps1`のコピーをやめた．以前のセットアップでコピーしたもの（`%APPDATA%\teraterm5\TERATERM.INI`）は，`setup_venue.ps1`が消す（Tera Termのインストール先の`TERATERM.INI`は本体の一部なので消さない）
   - 会場PCのTera Term 5は，初期状態のままで`°C`が正しく表示されることを確認済み．ボーレートは受講者が記事2.2節のTera Termの手順3で設定する
 - [ ] PCのEthernetアダプタを固定IPにした
   - IPアドレス: `192.168.1.10`など（**`192.168.1.100`はボードが使うので避ける**）
