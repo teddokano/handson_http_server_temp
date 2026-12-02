@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """docs/article_draft.md を，NXPコミュニティ（Tech Blog）に貼り付けるHTMLに変換する．
 
+【注意】2026-12-01以降は，ブログ用のHTML（docs/blog/）を正とし，HTMLを直接編集している．
+このスクリプトで作り直すと，レビューでの修正やアップロード済みの画像（<li-image>）が消える．
+そのため，既存のHTMLは上書きしない．どうしても作り直すときは --force を付け，結果は別名で比べること．
+
+
 docs/html_format_sample/sample.html の書き方に合わせる:
   - 章（##）は <div id="idxN" class="pt1"><h1><a target="_blank" name="idxN"></a>…</h1></div>
   - 節（###）は同じ形の <h2>．name 属性は "idx2.1" のようにドット区切り
@@ -455,13 +460,19 @@ def main():
     md = SRC.read_text(encoding='utf-8')
     OUTDIR.mkdir(exist_ok=True)
     names = {'main': 'article_blog_main', 'appx': 'article_blog_appendix'}
+    force = '--force' in sys.argv
     for p, body in Conv(preview=False, urls=urls).convert(md).items():
         f = OUTDIR / f'{names[p]}.html'
+        if f.exists() and not force:
+            print(f'{f} は既にあります．HTMLを正としているので上書きしません（作り直すなら --force）')
+            continue
         f.write_text(body, encoding='utf-8')
         print(f'wrote {f}  ({len(body):,} 文字)')
     if preview:
         for p, body in Conv(preview=True, urls=urls).convert(md).items():
             f = OUTDIR / f'{names[p]}_preview.html'
+            if f.exists() and not force:
+                continue
             f.write_text(PREVIEW_HEAD + body + '</body></html>\n', encoding='utf-8')
             print('wrote', f)
 
